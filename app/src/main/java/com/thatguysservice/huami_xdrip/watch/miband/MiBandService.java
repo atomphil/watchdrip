@@ -137,7 +137,7 @@ public class MiBandService extends BaseBluetoothSequencer {
     private static final int QUEUE_EXPIRED_TIME = 30; //second
     private static final int QUEUE_DELAY = 0; //ms
     private static final int CALL_ALERT_DELAY = (int) (Constants.SECOND_IN_MS * 10);
-    private static final int WATCHDOG_DELAY = (int) (Constants.MINUTE_IN_MS * 5);
+    private static final int WATCHDOG_DELAY = (int) (Constants.MINUTE_IN_MS * 15);
     private static final int MESSAGE_DELAY = (int) (Constants.SECOND_IN_MS * 5);
     private static final int CGI_WAIT_TIMEOUT = (int) (Constants.SECOND_IN_MS * 5);
     private static final int CGI_WAIT_DELAY = 100;
@@ -705,9 +705,13 @@ public class MiBandService extends BaseBluetoothSequencer {
                 ((MiBandState) mState).setSendReadingSequence();
                 break;
             case CMD_LOCAL_WATCHDOG:
-                stopConnection();
-                changeState(SLEEP);
-                UserError.Log.e(TAG, "Watchdog Handle!!!");
+                if (isConnected()) {
+                    UserError.Log.d(TAG, "Watchdog check: Device is connected and active.");
+                } else {
+                    UserError.Log.e(TAG, "Watchdog check: Device is disconnected, resetting connection...");
+                    stopConnection();
+                    changeState(SLEEP);
+                }
                 break;
         }
         if (((MiBandState) mState).isStartSequence()) {
@@ -1645,7 +1649,7 @@ public class MiBandService extends BaseBluetoothSequencer {
                     break;
                 case SLEEP:
                     if (!handleDeviceCommand()) {
-                        stopWatchdog();
+                        releaseWakeLock();
                     }
                     break;
                 case CLOSED:
